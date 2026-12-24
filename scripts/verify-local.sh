@@ -10,7 +10,8 @@ if [[ ! -r "$cert" ]]; then
 fi
 
 # A just-started container may briefly refuse or reset the connection, return
-# no data, or time out. Retry only these transport failures, at most six times.
+# no data, time out, or briefly fail the TLS handshake. Retry only these
+# transport/startup failures, at most six times.
 # HTTP errors and certificate/hostname failures must fail immediately.
 # Discard every failed response body and bypass inherited HTTP(S) proxies:
 # both endpoints are deliberately loopback-only.
@@ -24,13 +25,13 @@ fetch_local() {
             status=$?
         fi
         case "$status" in
-            7|28|52|56) ;;
+            7|28|35|52|56) ;;
             *) return "$status" ;;
         esac
         if (( attempt == 6 )); then
             return "$status"
         fi
-        echo "Retrying local web endpoint after curl transport error $status (attempt $((attempt + 1))/6)." >&2
+        echo "Retrying local web endpoint after curl transport/handshake error $status (attempt $((attempt + 1))/6)." >&2
         sleep 1
     done
 }

@@ -89,7 +89,7 @@ docker compose -f RedHat/apache/docker-compose.yaml down
 docker compose -f Debian/Nginx/docker-compose.yaml down
 ```
 
-The smoke check tests both response markers and validates Apache's localhost certificate without `curl -k`. It bypasses inherited HTTP(S) proxies for these loopback services and retries transient transport errors up to six attempts; HTTP status and TLS certificate errors fail immediately. The teardown commands target two separate Compose projects. The Apache development certificate remains in `RedHat/apache/tls/` for reuse; to regenerate it, stop the demo and intentionally remove that generated directory first. Never reuse this key for a real deployment.
+The smoke check tests both response markers and validates Apache's localhost certificate without `curl -k`. It bypasses inherited HTTP(S) proxies for these loopback services and retries transient transport or startup handshake errors up to six attempts; HTTP status and TLS certificate errors fail immediately. The teardown commands target two separate Compose projects. The Apache development certificate remains in `RedHat/apache/tls/` for reuse; to regenerate it, stop the demo and intentionally remove that generated directory first. Never reuse this key for a real deployment.
 
 ## Verification
 
@@ -101,7 +101,7 @@ The [local web lab workflow](.github/workflows/local-smoke.yml) uses a standard 
 | Certificate safety | Generation, matching key/certificate, key permissions, no overwrite, missing input, and cleanup after failure or interruption. |
 | Live HTTP | Nginx starts in a container and returns the expected page. |
 | Live HTTPS | Apache starts separately, supports TLS 1.2/1.3, verifies its localhost certificate, and rejects wrong trust/hostname. |
-| Negative paths | Wrong HTTP body and unavailable HTTPS must fail; transport retry and proxy behavior are exercised deterministically and against the live demos. |
+| Negative paths | Wrong HTTP body and unavailable HTTPS must fail; transport/handshake retry and proxy behavior are exercised deterministically and against the live demos. |
 | Isolation | Loopback port bindings, read-only mounts, no generated TLS files in the image, separate networks, and each project stopping/restarting without disrupting the other. |
 | Cleanup | Both Compose projects are stopped; the workflow always attempts cleanup. |
 

@@ -124,7 +124,8 @@ case "$MOCK_CURL_MODE:$endpoint:$count" in
   transient:nginx:2) exit 52 ;;
   transient:nginx:3) exit 28 ;;
   transient:nginx:4) exit 7 ;;
-  transient:apache:1) exit 56 ;;
+  transient:apache:1) exit 35 ;;
+  transient:apache:2) exit 56 ;;
   partial:nginx:1) echo 'Control Project | Nginx HTTP'; exit 56 ;;
   partial:nginx:2) echo 'Wrong body'; exit 0 ;;
   certificate:apache:*) exit 60 ;;
@@ -152,9 +153,9 @@ run_mock() {
 }
 
 run_mock transient 0
-[[ "$(cat "$mock_state/nginx")" == 5 && "$(cat "$mock_state/apache")" == 2 ]]
+[[ "$(cat "$mock_state/nginx")" == 5 && "$(cat "$mock_state/apache")" == 3 ]]
 grep -Fq 'PASS: Nginx HTTP and certificate-verified Apache HTTPS' "$tmp/mock.log"
-echo "PASS: refused, reset, empty and timed-out transport responses are retried"
+echo "PASS: refused, reset, empty, timed-out and startup TLS-handshake failures are retried"
 
 run_mock partial 1
 [[ "$(cat "$mock_state/nginx")" == 2 ]]
