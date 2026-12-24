@@ -1,12 +1,9 @@
-version: '3'
+name: control-nginx-lab
 
 services:
   nginx:
-    image: nginx:latest
+    image: nginx:1.28-alpine
     ports:
-      - "80:80"
+      - "127.0.0.1:8080:80"
     volumes:
-      - ./nginx:/nginx/
-    restart: always
-    
- # docker-compose up -d
+      - ./html:/usr/share/nginx/html:ro

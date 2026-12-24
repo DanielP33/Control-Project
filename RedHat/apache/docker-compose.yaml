@@ -1,0 +1,14 @@
+name: control-apache-lab
+
+services:
+  apache:
+    build: .
+    ports:
+      - "127.0.0.1:8443:443"
+    volumes:
+      - type: bind
+        source: ./tls
+        target: /usr/local/apache2/conf/tls
+        read_only: true
+        bind:
+          create_host_path: false

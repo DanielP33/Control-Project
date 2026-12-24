@@ -1,0 +1,65 @@
+name: Local web lab smoke test
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: control-web-lab-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Validate scripts and Compose definitions
+        run: |
+          bash -n RedHat/apache/generate-tls.sh
+          bash -n scripts/verify-local.sh
+          bash -n scripts/regression-preflight.sh
+          bash -n scripts/regression-running.sh
+          docker compose -f Debian/Nginx/docker-compose.yaml config --quiet
+          bash RedHat/apache/generate-tls.sh
+          docker compose -f RedHat/apache/docker-compose.yaml config --quiet
+          openssl x509 -in RedHat/apache/tls/server.crt -noout -checkhost localhost
+          openssl x509 -in RedHat/apache/tls/server.crt -noout -checkip 127.0.0.1
+          openssl verify -purpose sslserver -verify_hostname localhost -CAfile RedHat/apache/tls/server.crt RedHat/apache/tls/server.crt
+          openssl verify -purpose sslserver -verify_ip 127.0.0.1 -CAfile RedHat/apache/tls/server.crt RedHat/apache/tls/server.crt
+
+      - name: Exercise certificate generator and negative paths
+        run: bash scripts/regression-preflight.sh
+
+      - name: Start local HTTP and HTTPS demos
+        run: |
+          docker compose -f Debian/Nginx/docker-compose.yaml up -d
+          docker compose -f RedHat/apache/docker-compose.yaml up -d --build
+
+      - name: Verify running services
+        run: |
+          bash scripts/verify-local.sh
+
+      - name: Regress live demos, TLS rejection, isolation and proxy handling
+        run: bash scripts/regression-running.sh
+
+      - name: Show container diagnostics on failure
+        if: failure()
+        run: |
+          docker compose -f Debian/Nginx/docker-compose.yaml logs --no-color --tail=80 || true
+          docker compose -f RedHat/apache/docker-compose.yaml logs --no-color --tail=80 || true
+
+      - name: Stop local demo containers
+        if: always()
+        run: |
+          status=0
+          docker compose -f RedHat/apache/docker-compose.yaml down --volumes --remove-orphans || status=1
+          docker compose -f Debian/Nginx/docker-compose.yaml down --volumes --remove-orphans || status=1
+          exit "$status"
