@@ -42,7 +42,7 @@ The diagram illustrates the historical roles and documented management paths, no
 - Explore Wazuh host monitoring; the original notes also identify New Relic, UptimeRobot, PagerDuty and Splunk as tools for monitoring, alerting and log analysis.
 - Compare Linux-based HTTP/HTTPS services with Windows IIS and understand certificate handling.
 
-The original notes list security-group rules but do not include a complete network inventory, alert configuration, or monitoring results. See the [sanitized implementation notes](docs/implementation-notes.md) for what was manually configured and how the lab's security choices could be improved.
+The original notes list security-group rules but do not include a complete network inventory, alert configuration, or monitoring results. See the [implementation notes](docs/implementation-notes.md) for the original configuration and production-design considerations.
 
 ## Quick start
 
@@ -119,7 +119,7 @@ Full AWS provisioning, Windows administration and vendor monitoring integrations
 | --- | --- |
 | [Debian/Nginx](Debian/Nginx/) | Local Nginx HTTP Compose example and test page |
 | [RedHat/apache](RedHat/apache/) | Local Apache HTTPS image, Compose example and certificate-generation script |
-| [docs/implementation-notes.md](docs/implementation-notes.md) | Sanitized historical AWS and monitoring notes |
+| [docs/implementation-notes.md](docs/implementation-notes.md) | Original AWS and monitoring design notes |
 | [scripts/verify-local.sh](scripts/verify-local.sh) | HTTP and certificate-verified HTTPS smoke check |
 | [scripts/regression-preflight.sh](scripts/regression-preflight.sh), [scripts/regression-running.sh](scripts/regression-running.sh) | Isolated negative-path, TLS, transport and live container regression checks |
 | [.github/workflows/local-smoke.yml](.github/workflows/local-smoke.yml) | Automated local container verification |
@@ -129,5 +129,5 @@ Full AWS provisioning, Windows administration and vendor monitoring integrations
 - The original exercise recorded historical instance sizes and remote-management rules; it is not a recipe to deploy those exact cloud resources again.
 - Prefer temporary credentials, narrowly scoped IAM/security groups, a VPN or managed connection such as AWS Systems Manager where appropriate, and restrict outbound traffic based on actual service requirements.
 - The original lab used self-signed certificates for teaching. Production services require a proper certificate lifecycle, trusted identities, patching, monitoring and recovery procedures.
-- Never commit SSH keys, private certificates, vendor API keys, passwords or account identifiers. The current lab files intentionally use locally generated certificates and no embedded credentials. Existing Git history has not been rewritten; rotate any credential if it was ever real.
+- The local demo generates certificates on demand and keeps private keys out of Git. Keep API keys, passwords and other credentials outside version control. Historical commits remain intact; rotate any previously committed credential that was used in a real environment.
 - The cloud services and Windows configuration are documented historically; there is no Terraform, CloudFormation, complete AWS deployment script or currently verified live AWS environment in this repository.
