@@ -1,13 +1,16 @@
 name: Local web lab smoke test
 
 on:
+  push:
+    branches: [main]
+  workflow_dispatch:
   pull_request:
 
 permissions:
   contents: read
 
 concurrency:
-  group: control-web-lab-${{ github.event.pull_request.number }}
+  group: control-web-lab-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
