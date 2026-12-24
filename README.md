@@ -2,6 +2,8 @@
 
 ![Control Project — AWS infrastructure and monitoring lab](docs/assets/control-hero.svg)
 
+[![Local web lab smoke test](https://github.com/DanielP33/Control-Project/actions/workflows/local-smoke.yml/badge.svg?branch=main&event=push)](https://github.com/DanielP33/Control-Project/actions/workflows/local-smoke.yml)
+
 **A mixed Linux/Windows infrastructure lab on AWS, with a modern, locally runnable Nginx HTTP and Apache HTTPS showcase.**
 
 [Architecture](#architecture) · [Quick start](#quick-start) · [Verification](#verification) · [Historical notes](docs/implementation-notes.md)
@@ -93,7 +95,7 @@ The smoke check tests both response markers and validates Apache's localhost cer
 
 ## Verification
 
-The [local web lab workflow](.github/workflows/local-smoke.yml) uses a standard GitHub-hosted Ubuntu runner for a bounded, isolated test:
+The [local web lab workflow](.github/workflows/local-smoke.yml) runs for pull requests, pushes to `main`, and manual dispatch on a standard GitHub-hosted Ubuntu runner for a bounded, isolated test:
 
 | Check | What the workflow tests |
 | --- | --- |
@@ -105,7 +107,7 @@ The [local web lab workflow](.github/workflows/local-smoke.yml) uses a standard 
 | Isolation | Loopback port bindings, read-only mounts, no generated TLS files in the image, separate networks, and each project stopping/restarting without disrupting the other. |
 | Cleanup | Both Compose projects are stopped; the workflow always attempts cleanup. |
 
-[Recorded passing initial smoke run →](https://github.com/DanielP33/Control-Project/actions/runs/51594669856) · [Review current PR checks →](https://github.com/DanielP33/Control-Project/pull/1/checks)
+[Recorded passing initial smoke run →](https://github.com/DanielP33/Control-Project/actions/runs/51594669856) · [Passing extended regression →](https://github.com/DanielP33/Control-Project/actions/runs/51604009439) · [Current `main` checks →](https://github.com/DanielP33/Control-Project/actions/workflows/local-smoke.yml?query=branch%3Amain)
 
 The extended regression scripts use temporary test fixtures and deliberately stop/restart the two demo projects on an isolated Linux CI runner. For ordinary local verification, use `bash scripts/verify-local.sh`.
 
