@@ -12,6 +12,19 @@ if ! mkdir -m 700 -- "$tls_dir"; then
     exit 1
 fi
 
+# Clean only the directory and expected files created by this invocation if
+# generation fails or is interrupted. Never remove an existing directory.
+complete=0
+cleanup() {
+    if (( complete == 0 )); then
+        rm -f -- "$tls_dir/server.key" "$tls_dir/server.crt" || true
+        rmdir -- "$tls_dir" || true
+    fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 if ! openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 30 \
     -subj '/CN=localhost' \
     -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1' \
@@ -20,11 +33,10 @@ if ! openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 30 \
     -addext 'extendedKeyUsage=serverAuth' \
     -keyout "$tls_dir/server.key" \
     -out "$tls_dir/server.crt"; then
-    rm -f -- "$tls_dir/server.key" "$tls_dir/server.crt"
-    rmdir -- "$tls_dir"
     exit 1
 fi
 
 chmod 600 "$tls_dir/server.key"
 chmod 644 "$tls_dir/server.crt"
+complete=1
 echo "Local development TLS files generated in $tls_dir."

@@ -69,3 +69,106 @@ if PATH="$error_dir/bin:$PATH" bash "$error_dir/generate-tls.sh" >"$tmp/negative
 fi
 [[ ! -e "$error_dir/tls" ]]
 echo "PASS: simulated OpenSSL failure removes incomplete TLS files"
+
+# Simulate a termination signal after OpenSSL has created partial output.
+# The generator's EXIT cleanup must run even when the child is interrupted.
+signal_dir="$tmp/signal"
+mkdir -p "$signal_dir/bin"
+cp "$repo_root/RedHat/apache/generate-tls.sh" "$signal_dir/"
+cat >"$signal_dir/bin/openssl" <<'STUB'
+#!/usr/bin/env bash
+while (($#)); do
+    case "$1" in
+      -keyout|-out) shift; printf 'incomplete output\n' >"$1" ;;
+    esac
+    shift
+done
+kill -TERM "$PPID"
+exit 15
+STUB
+chmod +x "$signal_dir/bin/openssl"
+signal_status=0
+PATH="$signal_dir/bin:$PATH" bash "$signal_dir/generate-tls.sh" >"$tmp/negative.log" 2>&1 || signal_status=$?
+[[ "$signal_status" == 143 ]]
+[[ ! -e "$signal_dir/tls" ]]
+echo "PASS: interrupted certificate generation removes its incomplete output"
+
+# Mock curl only here, to make transient error handling deterministic instead of
+# relying on live container startup timing. The main workflow still exercises
+# the unmodified user entrypoint against real services.
+mock_bin="$tmp/mock-bin"
+mock_state="$tmp/mock-state"
+mkdir "$mock_bin" "$mock_state"
+cat >"$mock_bin/curl" <<'STUB'
+#!/usr/bin/env bash
+set -euo pipefail
+endpoint=''
+bypass=0
+while (($#)); do
+    case "$1" in
+      --noproxy) shift; [[ "$1" == '*' ]] && bypass=1 ;;
+      http://127.0.0.1:8080/) endpoint=nginx ;;
+      https://localhost:8443/) endpoint=apache ;;
+    esac
+    shift
+done
+[[ "$bypass" == 1 && -n "$endpoint" ]] || exit 90
+counter="$MOCK_CURL_STATE/$endpoint"
+count=0
+if [[ -f "$counter" ]]; then read -r count < "$counter"; fi
+count=$((count + 1))
+printf '%s\n' "$count" >"$counter"
+
+case "$MOCK_CURL_MODE:$endpoint:$count" in
+  transient:nginx:1) exit 56 ;;
+  transient:nginx:2) exit 52 ;;
+  transient:nginx:3) exit 28 ;;
+  transient:nginx:4) exit 7 ;;
+  transient:apache:1) exit 56 ;;
+  partial:nginx:1) echo 'Control Project | Nginx HTTP'; exit 56 ;;
+  partial:nginx:2) echo 'Wrong body'; exit 0 ;;
+  certificate:apache:*) exit 60 ;;
+  http:nginx:*) exit 22 ;;
+  exhausted:nginx:*) exit 56 ;;
+esac
+if [[ "$endpoint" == nginx ]]; then
+    echo 'Control Project | Nginx HTTP'
+else
+    echo 'Control Project | Apache HTTPS'
+fi
+STUB
+chmod +x "$mock_bin/curl"
+
+run_mock() {
+    local mode="$1" expected="$2" actual=0
+    rm -f -- "$mock_state/nginx" "$mock_state/apache"
+    PATH="$mock_bin:$PATH" MOCK_CURL_STATE="$mock_state" MOCK_CURL_MODE="$mode" \
+        bash "$lab/scripts/verify-local.sh" >"$tmp/mock.log" 2>&1 || actual=$?
+    [[ "$actual" == "$expected" ]] || {
+        echo "FAIL: mock curl scenario $mode expected $expected, got $actual" >&2
+        cat "$tmp/mock.log" >&2
+        exit 1
+    }
+}
+
+run_mock transient 0
+[[ "$(cat "$mock_state/nginx")" == 5 && "$(cat "$mock_state/apache")" == 2 ]]
+grep -Fq 'PASS: Nginx HTTP and certificate-verified Apache HTTPS' "$tmp/mock.log"
+echo "PASS: refused, reset, empty and timed-out transport responses are retried"
+
+run_mock partial 1
+[[ "$(cat "$mock_state/nginx")" == 2 ]]
+grep -Fq 'Unexpected Nginx response.' "$tmp/mock.log"
+echo "PASS: partial response from failed request cannot satisfy a later body check"
+
+run_mock certificate 60
+[[ "$(cat "$mock_state/nginx")" == 1 && "$(cat "$mock_state/apache")" == 1 ]]
+echo "PASS: certificate errors fail immediately without retrying"
+
+run_mock http 22
+[[ "$(cat "$mock_state/nginx")" == 1 && ! -e "$mock_state/apache" ]]
+echo "PASS: HTTP errors fail immediately without retrying"
+
+run_mock exhausted 56
+[[ "$(cat "$mock_state/nginx")" == 6 && ! -e "$mock_state/apache" ]]
+echo "PASS: transport retries stop at six attempts and preserve failure status"

@@ -60,7 +60,7 @@ The images constrain the major/minor family, but the tags are not immutable dige
 ```sh
 docker compose -f Debian/Nginx/docker-compose.yaml config
 docker compose -f Debian/Nginx/docker-compose.yaml up -d
-curl --fail http://127.0.0.1:8080/
+curl --fail --noproxy '*' http://127.0.0.1:8080/
 ```
 
 Expect a page containing `Control Project | Nginx HTTP`.
@@ -73,7 +73,7 @@ Generate a fresh short-lived certificate for localhost. The script refuses to ov
 bash RedHat/apache/generate-tls.sh
 docker compose -f RedHat/apache/docker-compose.yaml config
 docker compose -f RedHat/apache/docker-compose.yaml up -d --build
-curl --fail --cacert RedHat/apache/tls/server.crt https://localhost:8443/
+curl --fail --noproxy '*' --cacert RedHat/apache/tls/server.crt https://localhost:8443/
 ```
 
 Expect a page containing `Control Project | Apache HTTPS`. The client checks the certificate using the supplied development certificate rather than disabling TLS verification. The private key is generated locally, ignored by Git and mounted at runtime; it is never needed during the image build. A browser may warn because the certificate is self-signed; do not install it as a system-wide trust anchor.
@@ -89,21 +89,25 @@ docker compose -f RedHat/apache/docker-compose.yaml down
 docker compose -f Debian/Nginx/docker-compose.yaml down
 ```
 
-The smoke check tests both response markers and validates Apache's localhost certificate without `curl -k`. The teardown commands target two separate Compose projects. The Apache development certificate remains in `RedHat/apache/tls/` for reuse; to regenerate it, stop the demo and intentionally remove that generated directory first. Never reuse this key for a real deployment.
+The smoke check tests both response markers and validates Apache's localhost certificate without `curl -k`. It bypasses inherited HTTP(S) proxies for these loopback services and retries transient transport errors up to six attempts; HTTP status and TLS certificate errors fail immediately. The teardown commands target two separate Compose projects. The Apache development certificate remains in `RedHat/apache/tls/` for reuse; to regenerate it, stop the demo and intentionally remove that generated directory first. Never reuse this key for a real deployment.
 
 ## Verification
 
 The [local web lab workflow](.github/workflows/local-smoke.yml) uses a standard GitHub-hosted Ubuntu runner for a bounded, isolated test:
 
-| Check | What the workflow proves |
+| Check | What the workflow tests |
 | --- | --- |
 | Syntax and configuration | Both Bash scripts parse; Compose configurations resolve. |
-| Certificate | A fresh localhost development certificate can be generated and validated. |
+| Certificate safety | Generation, matching key/certificate, key permissions, no overwrite, missing input, and cleanup after failure or interruption. |
 | Live HTTP | Nginx starts in a container and returns the expected page. |
-| Live HTTPS | Apache starts in a separate container and returns the expected page while curl verifies its certificate. |
+| Live HTTPS | Apache starts separately, supports TLS 1.2/1.3, verifies its localhost certificate, and rejects wrong trust/hostname. |
+| Negative paths | Wrong HTTP body and unavailable HTTPS must fail; transport retry and proxy behavior are exercised deterministically and against the live demos. |
+| Isolation | Loopback port bindings, read-only mounts, no generated TLS files in the image, separate networks, and each project stopping/restarting without disrupting the other. |
 | Cleanup | Both Compose projects are stopped; the workflow always attempts cleanup. |
 
-[Recorded passing run →](https://github.com/DanielP33/Control-Project/actions/runs/51594669856)
+[Recorded passing initial smoke run →](https://github.com/DanielP33/Control-Project/actions/runs/51594669856) · [Review current PR checks →](https://github.com/DanielP33/Control-Project/pull/1/checks)
+
+The extended regression scripts use temporary test fixtures and deliberately stop/restart the two demo projects on an isolated Linux CI runner. For ordinary local verification, use `bash scripts/verify-local.sh`.
 
 Full AWS provisioning, Windows administration and vendor monitoring integrations are intentionally outside this automated test. The tested web-service endpoints bind only to loopback; no AWS accounts or external monitoring services are used by the local smoke workflow.
 
@@ -115,6 +119,7 @@ Full AWS provisioning, Windows administration and vendor monitoring integrations
 | [RedHat/apache](RedHat/apache/) | Local Apache HTTPS image, Compose example and certificate-generation script |
 | [docs/implementation-notes.md](docs/implementation-notes.md) | Sanitized historical AWS and monitoring notes |
 | [scripts/verify-local.sh](scripts/verify-local.sh) | HTTP and certificate-verified HTTPS smoke check |
+| [scripts/regression-preflight.sh](scripts/regression-preflight.sh), [scripts/regression-running.sh](scripts/regression-running.sh) | Isolated negative-path, TLS, transport and live container regression checks |
 | [.github/workflows/local-smoke.yml](.github/workflows/local-smoke.yml) | Automated local container verification |
 
 ## Security and production boundaries
