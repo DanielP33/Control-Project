@@ -25,6 +25,8 @@ jobs:
         run: |
           bash -n RedHat/apache/generate-tls.sh
           bash -n scripts/verify-local.sh
+          bash -n scripts/regression-preflight.sh
+          bash -n scripts/regression-running.sh
           docker compose -f Debian/Nginx/docker-compose.yaml config --quiet
           bash RedHat/apache/generate-tls.sh
           docker compose -f RedHat/apache/docker-compose.yaml config --quiet
@@ -32,6 +34,9 @@ jobs:
           openssl x509 -in RedHat/apache/tls/server.crt -noout -checkip 127.0.0.1
           openssl verify -purpose sslserver -verify_hostname localhost -CAfile RedHat/apache/tls/server.crt RedHat/apache/tls/server.crt
           openssl verify -purpose sslserver -verify_ip 127.0.0.1 -CAfile RedHat/apache/tls/server.crt RedHat/apache/tls/server.crt
+
+      - name: Exercise certificate generator and negative paths
+        run: bash scripts/regression-preflight.sh
 
       - name: Start local HTTP and HTTPS demos
         run: |
@@ -41,6 +46,9 @@ jobs:
       - name: Verify running services
         run: |
           bash scripts/verify-local.sh
+
+      - name: Regress live demos, TLS rejection, isolation and proxy handling
+        run: bash scripts/regression-running.sh
 
       - name: Show container diagnostics on failure
         if: failure()
