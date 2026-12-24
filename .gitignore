@@ -1,0 +1,6 @@
+# Local development TLS material; never commit private keys.
+RedHat/apache/tls/
+RedHat/apache/server.crt
+RedHat/apache/server.csr
+RedHat/apache/*.key
+RedHat/apache/*.pem

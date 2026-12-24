@@ -1,149 +1,118 @@
-# Control Project
-This project is a comprehensive control system deployed across multiple AWS instances, featuring Ubuntu-based Control Center overseeing Debian, Red Hat Linux, Windows Server 2022, and Windows 11 Client machines, each configured with specific security groups, services, and platforms tailored to their respective roles.
-Note: They are all in the same availability zone.
+# Control Project — AWS infrastructure and monitoring lab
 
-## Control Center
+A hands-on systems administration lab from 2024: a central Ubuntu management VM, Linux web servers, a Windows Server IIS host, and a Windows workstation in one AWS Availability Zone. The exercise explored remote administration, network access controls, host monitoring and HTTP/HTTPS services across Linux and Windows.
 
-### Operating System: 
-- Ubuntu
+> **Scope:** This is a historical lab and a case study, not a fully provisioned infrastructure-as-code project or a production design. The checked-in Nginx and Apache examples can be run locally with Docker Compose; provisioning and configuring the AWS hosts, Windows systems, and monitoring services were manual parts of the original exercise.
 
-### Platform: 
-- AWS
+## Architecture
 
-### Security Group:
-**Inbound:**
-- RDP (3389) from my IP address
-- SSH (22) from my IP address
+```mermaid
+flowchart LR
+    O[Administrator workstation]
+    subgraph AWS["AWS • historical single-AZ lab"]
+        C["Ubuntu control center<br/>SSH / RDP • Wazuh manager"]
+        D["Debian Linux<br/>Nginx • HTTP"]
+        R["Red Hat Linux<br/>Apache • HTTPS"]
+        W["Windows Server 2022<br/>IIS • HTTP / HTTPS"]
+        A["Windows 11 client"]
 
-**Outbound:**
-- All traffic Anywhere.
+        C -->|SSH| D
+        C -->|SSH| R
+        D -. Host monitoring .-> C
+        R -. Host monitoring .-> C
+        W -. Host monitoring .-> C
+    end
+    O -->|SSH / RDP| C
+    O -->|SSH| D
+    O -->|SSH| R
+    O -->|RDP| W
+    O -->|RDP| A
+```
 
-### Elastic IP: 
-- 34.193.213.145
+This is a conceptual view of the roles and documented administration routes; it is not a reconstruction of actual addresses, network ACLs, routes or telemetry flows.
 
-### Machine Type: 
-- m5.large
+| Host | Original AWS size | Purpose |
+| --- | --- | --- |
+| Ubuntu control center | m5.large | Central administration and Wazuh manager |
+| Debian Linux | t2.micro | Dockerized Nginx HTTP server |
+| Red Hat Linux | t2.micro | Dockerized Apache HTTPS server |
+| Windows Server 2022 | c5.large | IIS and TLS configuration, host monitoring |
+| Windows 11 | c5.large | RDP-accessible client workstation |
 
-### Storage: 
-- 30
+### What the original lab aimed to demonstrate
 
-### Base Services:
-- New Relic
-- Wazuh
-- UPTIME ROBOT
-- PagerDuty
-- Splunk
+- Restrict administrator SSH/RDP access instead of opening management ports to the Internet.
+- Manage Linux systems from a single control host and Windows systems using RDP.
+- Explore Wazuh host monitoring; the original notes also identify New Relic, UptimeRobot, PagerDuty and Splunk as tools for monitoring, alerting and log analysis.
+- Compare Linux-based HTTP/HTTPS services with Windows IIS and understand certificate handling.
 
-## Debian Linux 1
+The original notes list security-group rules but do not include a complete network inventory, alert configuration, or monitoring results. See [sanitized historical implementation notes](docs/implementation-notes.md) for what was manually configured and how the lab's security choices could be improved.
 
-### Operating System: 
-- Debian
+## Repository layout
 
-### Platform: 
-- AWS
+| Path | What it contains |
+| --- | --- |
+| [Debian/Nginx](Debian/Nginx/) | Local Nginx HTTP Compose example and test page |
+| [RedHat/apache](RedHat/apache/) | Local Apache HTTPS image, Compose example and a script for generating an isolated development certificate |
+| [docs/implementation-notes.md](docs/implementation-notes.md) | Sanitized historical AWS and monitoring notes |
+| [scripts/verify-local.sh](scripts/verify-local.sh) | HTTP and certificate-verified HTTPS smoke check for the local examples |
 
-### Security Group:
-**Inbound:**
-- SSH (22) from my IP address
-- SSH (22) from 172.31.19.15 (Control Machine)
+## Try the web services locally
 
-**Outbound:**
-- All traffic Anywhere.
+No AWS account is required. Install Docker Engine (or Docker Desktop) with **Compose v2**, OpenSSL 1.1.1+ and curl. These commands use Bash from the repository root (e.g. Linux, macOS or WSL with Docker integration).
 
-### Elastic IP: 
-- None
+Both services only bind to the local machine by default, on ports **8080** and **8443**. Ensure those ports are free before starting. The container image tags constrain the major/minor family, but are not immutable digests; this is a learning lab, not a supply-chain-pinned deployment.
 
-### Machine Type: 
-- t2.micro
+### 1. Nginx over HTTP
 
-### Storage: 
-- 30G
+```sh
+docker compose -f Debian/Nginx/docker-compose.yaml config
+docker compose -f Debian/Nginx/docker-compose.yaml up -d
+curl --fail http://127.0.0.1:8080/
+```
 
-### Base Services:
-- HTTP
-- NGINX
+Expect a page containing `Control Project | Nginx HTTP`.
 
-## Red Hat Linux 1
+### 2. Apache over HTTPS
 
-### Operating System: 
-- Red Hat
+Generate a fresh short-lived certificate for localhost. The script refuses to overwrite an existing TLS directory.
 
-### Platform: 
-- AWS
+```sh
+bash RedHat/apache/generate-tls.sh
+docker compose -f RedHat/apache/docker-compose.yaml config
+docker compose -f RedHat/apache/docker-compose.yaml up -d --build
+curl --fail --cacert RedHat/apache/tls/server.crt https://localhost:8443/
+```
 
-### Security Group:
-**Inbound:**
-- SSH (22) from my IP address
-- SSH (22) from 172.31.19.15 (Control Machine)
+Expect a page containing `Control Project | Apache HTTPS`. The client checks the certificate using the supplied development certificate rather than disabling TLS verification. This private key is generated locally, ignored by Git and mounted at runtime; it is never needed during the image build. A browser may warn because the certificate is self-signed; do not install it as a system-wide trust anchor.
 
-**Outbound:**
-- All traffic Anywhere.
+On systems enforcing SELinux, bind mounts may need the appropriate container file labels. Keep SELinux enabled and follow the platform's container-volume guidance if a local permission error occurs.
 
-### Elastic IP: 
-- None
+### 3. Verify both services
 
-### Machine Type: 
-- t2.micro
+```sh
+bash scripts/verify-local.sh
+```
 
-### Storage: 
-- 30G
+The smoke check tests both response markers and validates Apache's localhost certificate without `curl -k`.
 
-### Base Services:
-- HTTPS
-- APACHE
+### 4. Tear down
 
-## Windows Server 2022
+```sh
+docker compose -f RedHat/apache/docker-compose.yaml down
+docker compose -f Debian/Nginx/docker-compose.yaml down
+```
 
-### Operating System: 
-- Windows Server 2022
+These commands target the two separate Compose projects. The Apache development certificate remains in `RedHat/apache/tls/` for reuse; if you need to regenerate it, stop the demo and intentionally remove that generated directory first. Never reuse this key for a real deployment.
 
-### Platform: 
-- AWS
+## Security and production boundaries
 
-### Security Group:
-**Inbound:**
-- RDP (3389) from my IP address
+- The original exercise recorded historical instance sizes and remote-management rules; it is not a recipe to deploy those exact cloud resources again.
+- Prefer temporary credentials, narrowly scoped IAM/security groups, a VPN or managed connection such as AWS Systems Manager where appropriate, and restrict outbound traffic based on actual service requirements.
+- The original lab used self-signed certificates for teaching. Production services require a proper certificate lifecycle, trusted identities, patching, monitoring and recovery procedures.
+- Never commit SSH keys, private certificates, vendor API keys, passwords or account identifiers. The current lab files intentionally use locally generated certificates and no embedded credentials. Existing Git history has not been rewritten; rotate any credential if it was ever real.
+- The cloud services and Windows configuration are documented historically; there is no Terraform, CloudFormation, complete AWS deployment script or currently verified live AWS environment in this repository.
 
-**Outbound:**
-- All traffic Anywhere.
+## Validation
 
-### Elastic IP: 
-- None
-
-### Machine Type: 
-- c5.large
-
-### Storage: 
-- 30G
-
-### Base Services:
-- HTTP
-- HTTPS
-- IIS
-
-## Windows 11 Client
-
-### Operating System: 
-- Windows 11
-
-### Platform: 
-- AWS
-
-### Security Group:
-**Inbound:**
-- RDP (3389) from my IP address
-
-**Outbound:**
-- All traffic Anywhere.
-
-### Elastic IP: 
-- None
-
-### Machine Type: 
-- c5.large
-
-### Storage: 
-- 64G
-
-### Base Services:
-- None
+The local smoke check is provided so readers can verify the running demos themselves. Deploying a complete AWS environment, configuring proprietary monitoring accounts, and exercising a Windows desktop are intentionally out of scope for this repository.
