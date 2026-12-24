@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="672" viewBox="0 0 1120 672" role="img" aria-labelledby="topology-title topology-desc">
+  <title id="topology-title">Conceptual topology of the original AWS Control Project lab</title>
+  <desc id="topology-desc">An administrator accesses a Ubuntu control center by SSH or RDP, Linux nodes by SSH, and Windows nodes by RDP. Inside one AWS Availability Zone, the control center administers Debian Nginx HTTP and Red Hat Apache HTTPS nodes. The Windows Server 2022 IIS host and Windows 11 client are RDP-managed. Wazuh host monitoring was a documented goal, not a fully validated telemetry topology.</desc>
+  <defs>
+    <pattern id="mesh" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M28 0H0V28" stroke="#9ab3e4" stroke-opacity=".045" fill="none"/>
+    </pattern>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse">
+      <path d="M0 0L7 3.5 0 7Z" fill="#82b1ff"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="1118" height="670" rx="19" fill="#0d1117" stroke="#303b50" stroke-width="2"/>
+  <rect x="28" y="162" width="1064" height="459" rx="17" fill="#121b2a" stroke="#405272" stroke-width="1.5"/>
+  <rect x="29" y="163" width="1062" height="457" rx="16" fill="url(#mesh)"/>
+  <g font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+    <text x="28" y="38" font-size="17" font-weight="700" letter-spacing="1.6" fill="#9ab3e4">HISTORICAL LAB / CONCEPTUAL ARCHITECTURE</text>
+    <text x="48" y="190" font-size="18" font-weight="750" letter-spacing=".7" fill="#c3d6fd">AWS  /  SINGLE AVAILABILITY ZONE</text>
+    <g fill="none" stroke="#82b1ff" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)">
+      <path d="M560 131V208H296V232"/>
+      <path d="M560 208H1072V280H1046"/>
+      <path d="M1072 280V472H1046"/>
+      <path d="M296 346V383H177V422"/>
+      <path d="M296 383H415V422"/>
+    </g>
+    <g fill="#bacbe1" font-size="15" font-weight="650">
+      <text x="406" y="200">SSH / RDP</text>
+      <text x="972" y="200">RDP</text>
+      <text x="239" y="375">SSH</text>
+    </g>
+    <!-- Operator is outside the AWS boundary. -->
+    <g transform="translate(419 64)">
+      <rect width="282" height="67" rx="12" fill="#18273a" stroke="#82b1ff" stroke-opacity=".68" stroke-width="1.5"/>
+      <rect x="15" y="17" width="32" height="23" rx="3" fill="none" stroke="#82b1ff" stroke-width="2"/>
+      <path d="M31 40v9m-8 0h16" fill="none" stroke="#82b1ff" stroke-width="2" stroke-linecap="round"/>
+      <text x="60" y="29" fill="#edf3ff" font-weight="700" font-size="19">Administrator</text>
+      <text x="60" y="51" fill="#9fb4d0" font-size="15">Trusted workstation</text>
+    </g>
+    <!-- Central control node. -->
+    <g transform="translate(68 232)">
+      <rect width="456" height="114" rx="15" fill="#182a43" stroke="#82b1ff" stroke-width="1.5"/>
+      <rect x="0" width="6" height="114" rx="3" fill="#82b1ff"/>
+      <circle cx="36" cy="36" r="15" fill="#223c61"/>
+      <path d="M25 35l6 6 13-13" fill="none" stroke="#b3d0ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="61" y="39" fill="#f1f6ff" font-weight="730" font-size="24">Ubuntu control center</text>
+      <text x="61" y="66" fill="#c5d6ef" font-size="17">Remote administration · XFCE / XRDP</text>
+      <text x="61" y="91" fill="#8ceecb" font-size="17" font-weight="650">Wazuh manager</text>
+    </g>
+    <!-- Linux web roles -->
+    <g transform="translate(68 422)">
+      <rect width="218" height="108" rx="13" fill="#15272b" stroke="#58e5b3" stroke-opacity=".78" stroke-width="1.5"/>
+      <rect x="0" width="5" height="108" rx="2.5" fill="#58e5b3"/>
+      <text x="17" y="33" fill="#edf9f7" font-size="22" font-weight="720">Debian</text>
+      <text x="17" y="60" fill="#c5e1dc" font-size="18">Nginx</text>
+      <rect x="17" y="74" width="64" height="23" rx="11.5" fill="#214641"/>
+      <text x="49" y="91" text-anchor="middle" fill="#9af2d4" font-size="13" font-weight="760">HTTP</text>
+    </g>
+    <g transform="translate(306 422)">
+      <rect width="218" height="108" rx="13" fill="#15272b" stroke="#58e5b3" stroke-opacity=".78" stroke-width="1.5"/>
+      <rect x="0" width="5" height="108" rx="2.5" fill="#58e5b3"/>
+      <text x="17" y="33" fill="#edf9f7" font-size="22" font-weight="720">Red Hat</text>
+      <text x="17" y="60" fill="#c5e1dc" font-size="18">Apache</text>
+      <rect x="17" y="74" width="72" height="23" rx="11.5" fill="#214641"/>
+      <text x="53" y="91" text-anchor="middle" fill="#9af2d4" font-size="13" font-weight="760">HTTPS</text>
+    </g>
+    <!-- Windows roles, both RDP-managed. -->
+    <g transform="translate(676 232)">
+      <rect width="370" height="98" rx="13" fill="#26223d" stroke="#ad9bff" stroke-opacity=".78" stroke-width="1.5"/>
+      <rect x="0" width="5" height="98" rx="2.5" fill="#ad9bff"/>
+      <text x="18" y="34" fill="#f2edff" font-size="23" font-weight="720">Windows Server 2022</text>
+      <text x="18" y="61" fill="#d4c9f3" font-size="17">IIS · HTTP / HTTPS</text>
+      <text x="18" y="82" fill="#bcb0e8" font-size="15">Wazuh agent in original notes</text>
+    </g>
+    <g transform="translate(676 422)">
+      <rect width="370" height="108" rx="13" fill="#26223d" stroke="#ad9bff" stroke-opacity=".78" stroke-width="1.5"/>
+      <rect x="0" width="5" height="108" rx="2.5" fill="#ad9bff"/>
+      <text x="18" y="36" fill="#f2edff" font-size="23" font-weight="720">Windows 11</text>
+      <text x="18" y="64" fill="#d4c9f3" font-size="17">Client workstation</text>
+      <text x="18" y="89" fill="#bcb0e8" font-size="15">RDP-managed</text>
+    </g>
+    <!-- Monitoring is deliberately shown as a scope note, not a verified telemetry path. -->
+    <g transform="translate(68 555)">
+      <rect width="978" height="47" rx="10" fill="#172a2c" stroke="#2f6357"/>
+      <circle cx="21" cy="23.5" r="5" fill="#58e5b3"/>
+      <text x="37" y="29" fill="#b4e8d8" font-size="17" font-weight="620">Monitoring scope: Linux + Windows Server host agents → Wazuh manager (documented, not live-tested).</text>
+    </g>
+    <text x="29" y="650" fill="#9baac0" font-size="15">Conceptual roles and management paths; direct operator SSH to Linux was also documented. Not an IaC diagram.</text>
+  </g>
+</svg>

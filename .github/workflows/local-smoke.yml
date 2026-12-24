@@ -23,12 +23,15 @@ jobs:
 
       - name: Validate scripts and Compose definitions
         run: |
-          bash -n RedHat/apache/generate-tls.sh scripts/verify-local.sh
+          bash -n RedHat/apache/generate-tls.sh
+          bash -n scripts/verify-local.sh
           docker compose -f Debian/Nginx/docker-compose.yaml config --quiet
           bash RedHat/apache/generate-tls.sh
           docker compose -f RedHat/apache/docker-compose.yaml config --quiet
           openssl x509 -in RedHat/apache/tls/server.crt -noout -checkhost localhost
+          openssl x509 -in RedHat/apache/tls/server.crt -noout -checkip 127.0.0.1
           openssl verify -purpose sslserver -verify_hostname localhost -CAfile RedHat/apache/tls/server.crt RedHat/apache/tls/server.crt
+          openssl verify -purpose sslserver -verify_ip 127.0.0.1 -CAfile RedHat/apache/tls/server.crt RedHat/apache/tls/server.crt
 
       - name: Start local HTTP and HTTPS demos
         run: |
