@@ -2,11 +2,9 @@
 
 ![Control Project — AWS infrastructure and monitoring lab](docs/assets/control-hero.svg)
 
-[![Local web lab smoke test](https://github.com/DanielP33/Control-Project/actions/workflows/local-smoke.yml/badge.svg?branch=main&event=push)](https://github.com/DanielP33/Control-Project/actions/workflows/local-smoke.yml)
-
 **A mixed Linux/Windows infrastructure lab on AWS, with a modern, locally runnable Nginx HTTP and Apache HTTPS showcase.**
 
-[Architecture](#architecture) · [Quick start](#quick-start) · [Verification](#verification) · [Historical notes](docs/implementation-notes.md)
+[Architecture](#architecture) · [Quick start](#quick-start) · [Historical notes](docs/implementation-notes.md)
 
 ## A 30-second overview
 
@@ -17,9 +15,7 @@ This repository separates that **historical manually configured AWS case study**
 | Cloud &amp; systems | Administration &amp; monitoring | Reproducible local demo |
 | --- | --- | --- |
 | One AWS Availability Zone; Ubuntu, Debian, Red Hat and Windows roles | SSH, RDP, Wazuh manager and host-agent monitoring goals | Nginx HTTP and Apache HTTPS in separate Docker Compose projects |
-| Historical manual setup | Documented intent and configuration scope | Loopback-only ports, generated development TLS, automated smoke checks |
-
-**Verified local baseline:** Both running containers passed the HTTP and certificate-verified HTTPS smoke checks on a GitHub-hosted Ubuntu runner. [View the recorded CI run](https://github.com/DanielP33/Control-Project/actions/runs/51594669856). The original AWS/Windows/monitoring infrastructure has not been redeployed or verified here.
+| Historical manual setup | Documented intent and configuration scope | Loopback-only ports and generated development TLS |
 
 ## Architecture
 
@@ -93,26 +89,6 @@ docker compose -f Debian/Nginx/docker-compose.yaml down
 
 The smoke check tests both response markers and validates Apache's localhost certificate without `curl -k`. It bypasses inherited HTTP(S) proxies for these loopback services and retries transient transport or startup handshake errors up to six attempts; HTTP status and TLS certificate errors fail immediately. The teardown commands target two separate Compose projects. The Apache development certificate remains in `RedHat/apache/tls/` for reuse; to regenerate it, stop the demo and intentionally remove that generated directory first. Never reuse this key for a real deployment.
 
-## Verification
-
-The [local web lab workflow](.github/workflows/local-smoke.yml) runs for pull requests, pushes to `main`, and manual dispatch on a standard GitHub-hosted Ubuntu runner for a bounded, isolated test:
-
-| Check | What the workflow tests |
-| --- | --- |
-| Syntax and configuration | Both Bash scripts parse; Compose configurations resolve. |
-| Certificate safety | Generation, matching key/certificate, key permissions, no overwrite, missing input, and cleanup after failure or interruption. |
-| Live HTTP | Nginx starts in a container and returns the expected page. |
-| Live HTTPS | Apache starts separately, supports TLS 1.2/1.3, verifies its localhost certificate, and rejects wrong trust/hostname. |
-| Negative paths | Wrong HTTP body and unavailable HTTPS must fail; transport/handshake retry and proxy behavior are exercised deterministically and against the live demos. |
-| Isolation | Loopback port bindings, read-only mounts, no generated TLS files in the image, separate networks, and each project stopping/restarting without disrupting the other. |
-| Cleanup | Both Compose projects are stopped; the workflow always attempts cleanup. |
-
-[Recorded passing initial smoke run →](https://github.com/DanielP33/Control-Project/actions/runs/51594669856) · [Passing extended regression →](https://github.com/DanielP33/Control-Project/actions/runs/51604009439) · [Current `main` checks →](https://github.com/DanielP33/Control-Project/actions/workflows/local-smoke.yml?query=branch%3Amain)
-
-The extended regression scripts use temporary test fixtures and deliberately stop/restart the two demo projects on an isolated Linux CI runner. For ordinary local verification, use `bash scripts/verify-local.sh`.
-
-Full AWS provisioning, Windows administration and vendor monitoring integrations are intentionally outside this automated test. The tested web-service endpoints bind only to loopback; no AWS accounts or external monitoring services are used by the local smoke workflow.
-
 ## Repository layout
 
 | Path | What it contains |
@@ -121,8 +97,6 @@ Full AWS provisioning, Windows administration and vendor monitoring integrations
 | [RedHat/apache](RedHat/apache/) | Local Apache HTTPS image, Compose example and certificate-generation script |
 | [docs/implementation-notes.md](docs/implementation-notes.md) | Original AWS and monitoring design notes |
 | [scripts/verify-local.sh](scripts/verify-local.sh) | HTTP and certificate-verified HTTPS smoke check |
-| [scripts/regression-preflight.sh](scripts/regression-preflight.sh), [scripts/regression-running.sh](scripts/regression-running.sh) | Isolated negative-path, TLS, transport and live container regression checks |
-| [.github/workflows/local-smoke.yml](.github/workflows/local-smoke.yml) | Automated local container verification |
 
 ## Security and production boundaries
 
